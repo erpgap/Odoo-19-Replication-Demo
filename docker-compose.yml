@@ -1,0 +1,55 @@
+services:
+  pg_primary:
+    image: postgres:16
+    container_name: pg_primary
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    command:
+      - -c
+      - listen_addresses=*
+      - -c
+      - wal_level=replica
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_replication_slots=10
+      - -c
+      - hot_standby_feedback=on
+      - -c
+      - log_statement=all
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h localhost -p 5432"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    volumes:
+      - primary_data:/var/lib/postgresql/data
+      - ./primary_init:/docker-entrypoint-initdb.d
+
+  pg_replica:
+    image: postgres:16
+    container_name: pg_replica
+    depends_on:
+      pg_primary:
+        condition: service_healthy
+    environment:
+      REPL_USER: replicator
+      REPL_PASSWORD: replpass
+    ports:
+      - "5434:5432"
+    entrypoint: ["/bin/bash", "/usr/local/bin/replica-entrypoint.sh"]
+    command:
+      - -c
+      - listen_addresses=*
+      - -c
+      - log_statement=all
+    volumes:
+      - replica_data:/var/lib/postgresql/data
+      - ./replica_bootstrap/replica-entrypoint.sh:/usr/local/bin/replica-entrypoint.sh:ro
+
+volumes:
+  primary_data:
+  replica_data:
