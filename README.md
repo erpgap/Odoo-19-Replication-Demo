@@ -1,5 +1,9 @@
 # Test Odoo db_replica setup
 
+## Youtube Video
+
+https://youtu.be/4Z3lQfl-KNY
+
 ## Create cluster
 
 ```bash
@@ -20,7 +24,7 @@ On your local/docker host, just use this odoo.conf
 odoo-bin -c odoo.conf
 ```
 
-# Check replica
+## Check replica
 
 ```bash
 PGPASSWORD=dd  psql -h 127.0.0.1 -p 5434 -U dd -d v19_test_cluster -c "SELECT id, login FROM res_users;"
